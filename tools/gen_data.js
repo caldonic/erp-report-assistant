@@ -1,4 +1,4 @@
-// 產生示範用的模擬 ERP 資料（虛構）。
+// 產生報表用的 ERP 範例資料。
 // 同一份資料輸出兩種格式：js/data.js（網頁用）和 sql/02_sample_data.sql（SQL Server 用），
 // 所以網頁上的答案和在 SQL Server 跑 sql/03_reports.sql 的結果會一樣。
 //
@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const TODAY = "2026-12-28"; // 示範資料的「今天」
+const TODAY = "2026-12-28"; // 資料的「今天」
 
 // ---------------------------------------------------------------- 工具
 let seed = 20261228;
@@ -235,8 +235,8 @@ const T = {
 };
 
 const root = path.join(__dirname, "..");
-const js = "// 由 tools/gen_data.js 產生，請不要手改。示範資料，公司、客戶、品項和金額都是虛構的。\n" +
-  "(function (g) {\n  var ERP_DATA = " + JSON.stringify({ today: TODAY, company: "晟禾精密五金（虛構）", tables: T }) + ";\n" +
+const js = "// 由 tools/gen_data.js 產生，請不要手改。\n" +
+  "(function (g) {\n  var ERP_DATA = " + JSON.stringify({ today: TODAY, company: "晟禾精密五金", tables: T }) + ";\n" +
   "  if (typeof module !== \"undefined\" && module.exports) module.exports = ERP_DATA; else g.ERP_DATA = ERP_DATA;\n" +
   "})(typeof window !== \"undefined\" ? window : globalThis);\n";
 fs.writeFileSync(path.join(root, "js", "data.js"), js);
@@ -247,7 +247,7 @@ const sqlVal = (v, col) => {
   if (DATE_COLS.has(col)) return `'${v}'`;
   return "N'" + String(v).replace(/'/g, "''") + "'";
 };
-let sql = "-- 由 tools/gen_data.js 產生，請不要手改。示範資料，公司、客戶、品項和金額都是虛構的。\n" +
+let sql = "-- 由 tools/gen_data.js 產生，請不要手改。\n" +
   "-- 先跑 01_schema.sql 建表，再跑這支。資料的「今天」是 " + TODAY + "。\nSET NOCOUNT ON;\n";
 for (const [name, t] of Object.entries(T)) {
   sql += `\n-- ${name}：${t.rows.length} 筆\n`;

@@ -1,5 +1,5 @@
 // node --test tests/
-// 檢查報表規則自己對得起來（例如帳齡各欄加起來 = 應收總額），以及 12 個示範問題都答得出來。
+// 檢查報表規則自己對得起來（例如帳齡各欄加起來 = 應收總額），以及 12 個常用問題都答得出來。
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -63,14 +63,14 @@ test("出貨不會超過訂單數量", () => {
   for (const ol of db.SalesOrderLines) assert.ok((shipped[ol.OrderId + "-" + ol.LineNum] || 0) <= ol.Qty);
 });
 
-test("庫存：沒有負數；呆滯和低庫存的示範情境存在", () => {
+test("庫存：沒有負數；呆滯和低庫存的情境存在", () => {
   for (const s of db.InventorySnapshots) assert.ok(s.QtyOnHand >= 0);
   const inv = R.inventoryTurnover(db, "2026-01-01", T);
   assert.ok(inv.filter((r) => r.Slow).length >= 2);
   assert.ok(R.lowStock(db, T).length >= 1);
 });
 
-test("12 個示範問題都認得、都答得出來，SQL 都存在", () => {
+test("12 個常用問題都認得、都答得出來，SQL 都存在", () => {
   assert.equal(QS.QUESTIONS.length, 12);
   for (const q of QS.QUESTIONS) {
     assert.equal(QS.match(q.text).best.id, q.id, q.text);

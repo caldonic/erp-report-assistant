@@ -1,4 +1,4 @@
--- 由 tools/gen_data.js 產生，請不要手改。示範資料，公司、客戶、品項和金額都是虛構的。
+-- 由 tools/gen_data.js 產生，請不要手改。
 -- 先跑 01_schema.sql 建表，再跑這支。資料的「今天」是 2026-12-28。
 SET NOCOUNT ON;
 

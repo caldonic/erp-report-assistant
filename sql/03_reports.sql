@@ -1,5 +1,5 @@
--- 報表與「用中文問資料」用到的查詢（SQL Server）。由 tools/build_sql.js 從 js/queries.js 產生，請不要手改。
--- 每一段都可以單獨選取執行。日期參數先填示範資料的日期；正式環境把 @AsOf 換成 CAST(GETDATE() AS date)。
+-- 報表與資料查詢用到的查詢（SQL Server）。由 tools/build_sql.js 從 js/queries.js 產生，請不要手改。
+-- 每一段都可以單獨選取執行。日期參數先填資料的日期（2026-12-28）；排程執行時把 @AsOf 換成 CAST(GETDATE() AS date)。
 -- 前提：已執行 01_schema.sql 和 02_sample_data.sql。
 
 

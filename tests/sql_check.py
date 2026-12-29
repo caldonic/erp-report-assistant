@@ -1,4 +1,4 @@
-"""把 js/queries.js 裡的每一支 SQL Server 查詢，在 SQLite 上用同一份示範資料跑一遍，
+"""把 js/queries.js 裡的每一支 SQL Server 查詢，在 SQLite 上用同一份範例資料跑一遍，
 跟網頁版（js/reports.js）的答案逐筆對數字。
 
 需要 sqlglot（把 T-SQL 轉成 SQLite 語法）：

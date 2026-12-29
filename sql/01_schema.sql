@@ -1,8 +1,8 @@
--- 模擬小工廠 ERP 的資料表（SQL Server 2016 以上）。
--- 示範用的結構：實際導入時，報表查詢會改接客戶 ERP 的原始資料表或檢視表（鼎新、正航、SAP B1…欄位名稱不同，但概念一樣）。
+-- 報表用的 ERP 資料表（SQL Server 2016 以上）。
+-- 接其他 ERP（鼎新、正航、SAP B1…）時，改成對應的原始資料表或檢視表，欄位名稱不同，概念一樣。
 --
---   CREATE DATABASE ErpDemo;  -- 先建一個空資料庫
---   USE ErpDemo;
+--   CREATE DATABASE ErpReport;  -- 先建一個空資料庫
+--   USE ErpReport;
 --   然後依序執行 01_schema.sql → 02_sample_data.sql → 03_reports.sql
 SET NOCOUNT ON;
 
