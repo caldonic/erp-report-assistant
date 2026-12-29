@@ -18,6 +18,8 @@
   function fmtCell(v, type) {
     if (v === null || v === undefined) return "—";
     if (type === "money") return F.money(v);
+    if (type === "money0") return v === 0 ? '<span style="color:#b3bcc2">—</span>' : F.money(v);
+    if (type === "int0") return v === 0 ? '<span style="color:#b3bcc2">—</span>' : F.num(v);
     if (type === "int") return F.num(v);
     if (type === "pct") return F.pct(v);
     if (type === "date") return v;
@@ -26,6 +28,8 @@
   function kpi(label, value, sub, cls) {
     return '<div class="kpi ' + (cls || "") + '"><div class="k">' + esc(label) + '</div><div class="v">' + value + '</div>' + (sub ? '<div class="s">' + sub + "</div>" : "") + "</div>";
   }
+  // KPI 大數字用「萬」，老闆一眼看得懂；表格和匯出還是完整金額
+  function wan(n) { return Math.abs(n) >= 1e5 ? "NT$" + (n / 1e4).toFixed(1).replace(/\.0$/, "") + " 萬" : F.money(n); }
   function delta(a, b) {
     if (!b) return "";
     var d = (a - b) / b;
@@ -47,7 +51,7 @@
         return (x < y ? -1 : x > y ? 1 : 0) * s.dir;
       });
     }
-    var num = function (t) { return t === "money" || t === "int" || t === "pct"; };
+    var num = function (t) { return /^(money|int|pct)/.test(t || ""); };
     var html = "<table><thead><tr>" + cols.map(function (c, i) {
       var sort = s && s.i === i ? (s.dir > 0 ? "ascending" : "descending") : "none";
       return '<th class="sort' + (num(c[2]) ? " n" : "") + '" data-i="' + i + '" aria-sort="' + sort + '" tabindex="0">' + esc(c[1]) + "</th>";
@@ -99,7 +103,7 @@
   function columns(el, c) {
     var max = Math.max.apply(null, c.values) || 1, n = c.values.length;
     var every = n > 16 ? 7 : 1;
-    var html = '<div class="cols-legend"><span><i></i>' + esc(c.barLabel || "營收") + "</span>" + (c.line ? '<span><i class="ln"></i>' + esc(c.lineLabel) + "（右邊刻度，" +
+    var html = '<div class="cols-legend"><span><i></i>' + esc(c.barLabel || "營收") + "</span>" + (c.line ? '<span><i class="ln"></i>' + esc(c.lineLabel) + "（折線，" +
       F.pct(Math.min.apply(null, c.line), 0) + "–" + F.pct(Math.max.apply(null, c.line), 0) + "）</span>" : "") + '</div><div class="cols">';
     c.values.forEach(function (v, i) {
       var label = i % every === 0 || i === n - 1 ? c.labels[i] : "";
@@ -157,7 +161,7 @@
   function exportData(kind, fmt) {
     var d = current[kind];
     if (!d) return;
-    var cols = d.cols.map(function (c) { return { label: c[1], type: c[2] || "text" }; });
+    var cols = d.cols.map(function (c) { return { label: c[1], type: (c[2] || "text").replace(/0$/, "") }; });
     var rows = d.rows.map(function (r) { return d.cols.map(function (c) { return r[c[0]]; }); });
     var base = d.name + "_" + d.range.replace(/[^0-9\-]+/g, "_");
     if (fmt === "xlsx") {
@@ -221,10 +225,10 @@
     var lastLen = R.daysBetween(state.start, state.end), prevEnd = R.addDays(state.start, -1), prevStart = R.addDays(prevEnd, -lastLen);
     var prev = prevStart >= "2026-01-01" ? R.shipmentTotal(db, prevStart, prevEnd) : null;
     $("ov-kpis").innerHTML =
-      kpi("出貨金額（" + range() + "）", F.money(t.Revenue), prev ? "比前一段 " + delta(t.Revenue, prev.Revenue) : t.Shipments + " 張出貨單") +
+      kpi("出貨金額（" + range() + "）", wan(t.Revenue), prev ? "比前一段 " + delta(t.Revenue, prev.Revenue) : t.Shipments + " 張出貨單") +
       kpi("毛利率", F.pct(t.GpPct), "毛利 " + F.money(t.GrossProfit)) +
-      kpi("逾期應收", F.money(ar.od), "其中超過 60 天 " + F.money(ar.o60), ar.o60 > 0 ? "warn" : "") +
-      kpi("庫存金額", F.money(stockTotal), "依標準成本，" + md(sv.date)) +
+      kpi("逾期應收", wan(ar.od), "其中超過 60 天 " + F.money(ar.o60), ar.o60 > 0 ? "warn" : "") +
+      kpi("庫存金額", wan(stockTotal), "依標準成本，" + md(sv.date)) +
       kpi("低於安全庫存", low.length + " 項", low.length ? low.map(function (r) { return esc(r.ItemName); }).join("、") : "都夠", low.length ? "warn" : "good") +
       kpi("過交期未出貨", late.length + " 張", late.length ? "未出金額 " + F.money(late.reduce(function (a, r) { return a + r.OpenAmount; }, 0)) : "沒有", late.length ? "warn" : "good");
 
@@ -264,7 +268,7 @@
     var rows = R.customerMargin(db, state.start, state.end), t = R.shipmentTotal(db, state.start, state.end);
     var low = function (r) { return r.GpPct !== null && t.GpPct - r.GpPct > 0.05; };
     var top = rows[0], worst = rows.slice().sort(function (a, b) { return a.GpPct - b.GpPct; })[0];
-    $("mg-kpis").innerHTML = kpi("營收（未稅）", F.money(t.Revenue), range()) + kpi("毛利", F.money(t.GrossProfit), "毛利率 " + F.pct(t.GpPct)) +
+    $("mg-kpis").innerHTML = kpi("營收（未稅）", wan(t.Revenue), range()) + kpi("毛利", wan(t.GrossProfit), "毛利率 " + F.pct(t.GpPct)) +
       (top ? kpi("毛利貢獻最多", esc(top.CustomerName), F.money(top.GrossProfit)) : "") +
       (worst ? kpi("毛利率最低", esc(worst.CustomerName), F.pct(worst.GpPct), low(worst) ? "warn" : "") : "");
     $("mg-sub").textContent = range() + "，" + rows.length + " 家客戶";
@@ -281,8 +285,8 @@
   function renderAR() {
     var asOf = state.end, rows = R.arAging(db, asOf), inv = R.openInvoices(db, asOf).filter(function (i) { return i.DaysOverdue > 0; });
     var s = rows.reduce(function (a, r) { a.bal += r.Balance; a.od += r.Overdue; a.o60 += r.B3 + r.B4; a.b[0] += r.B0; a.b[1] += r.B1; a.b[2] += r.B2; a.b[3] += r.B3; a.b[4] += r.B4; return a; }, { bal: 0, od: 0, o60: 0, b: [0, 0, 0, 0, 0] });
-    $("ar-kpis").innerHTML = kpi("應收總額（含稅）", F.money(s.bal), "截至 " + md(asOf)) + kpi("已逾期", F.money(s.od), s.bal ? "佔 " + F.pct(s.od / s.bal) : "", s.od ? "warn" : "good") +
-      kpi("逾期超過 60 天", F.money(s.o60), rows.filter(function (r) { return r.B3 + r.B4 > 0; }).length + " 家客戶", s.o60 ? "warn" : "good") +
+    $("ar-kpis").innerHTML = kpi("應收總額（含稅）", wan(s.bal), "截至 " + md(asOf)) + kpi("已逾期", wan(s.od), s.bal ? "佔 " + F.pct(s.od / s.bal) : "", s.od ? "warn" : "good") +
+      kpi("逾期超過 60 天", wan(s.o60), rows.filter(function (r) { return r.B3 + r.B4 > 0; }).length + " 家客戶", s.o60 ? "warn" : "good") +
       kpi("逾期帳款", inv.length + " 張", inv.length ? "最久 " + inv[0].DaysOverdue + " 天" : "");
     $("ar-sub").textContent = "截至 " + md(asOf);
     $("ar-legend").innerHTML = R.BUCKETS.map(function (b, i) { return '<span><i class="c' + i + '"></i>' + b + "</span>"; }).join("");
@@ -292,8 +296,8 @@
       return '<div class="l">' + esc(r.CustomerName) + '</div><div><div class="stack" style="width:' + Math.max(r.Balance / max * 100, 2) + '%">' + segs + '</div></div><div class="v">' + F.money(r.Balance) + "</div>";
     }).join("") + "</div>";
     var warnIf = function (k) { return { cls: function (r) { return r[k] > 0 ? "neg" : ""; } }; };
-    var cols = [["CustomerCode", "代號"], ["CustomerName", "客戶"], ["B0", "未到期", "money"], ["B1", "1–30 天", "money"], ["B2", "31–60 天", "money"], ["B3", "61–90 天", "money", warnIf("B3")],
-      ["B4", "90 天以上", "money", warnIf("B4")], ["Balance", "應收合計", "money"], ["Overdue", "已逾期", "money"], ["MaxDays", "最久逾期（天）", "int"]];
+    var cols = [["CustomerCode", "代號"], ["CustomerName", "客戶"], ["B0", "未到期", "money0"], ["B1", "1–30 天", "money0"], ["B2", "31–60 天", "money0"], ["B3", "61–90 天", "money0", warnIf("B3")],
+      ["B4", "90 天以上", "money0", warnIf("B4")], ["Balance", "應收合計", "money"], ["Overdue", "已逾期", "money0"], ["MaxDays", "最久逾期（天）", "int0"]];
     table($("ar-table"), "ar", cols, rows, { total: { B0: s.b[0], B1: s.b[1], B2: s.b[2], B3: s.b[3], B4: s.b[4], Balance: s.bal, Overdue: s.od } });
     current.ar = { name: "應收帳齡", range: "截至" + asOf, cols: cols, rows: rows };
     var icols = [["InvoiceNo", "帳款單號"], ["CustomerName", "客戶"], ["InvoiceDate", "出貨日", "date"], ["DueDate", "到期日", "date"], ["Total", "金額（含稅）", "money"], ["Paid", "已收", "money"],
@@ -310,11 +314,11 @@
     var value = all.reduce(function (a, r) { return a + r.StockValue; }, 0), avgV = all.reduce(function (a, r) { return a + r.AvgStockValue; }, 0), cogs = all.reduce(function (a, r) { return a + r.Cogs; }, 0);
     var days = cogs ? Math.round(avgV / cogs * (R.daysBetween(state.start, state.end) + 1)) : null;
     var slow = all.filter(function (r) { return r.Slow; }), low = all.filter(function (r) { return r.Low; });
-    $("st-kpis").innerHTML = kpi("庫存金額", F.money(value), "依標準成本，" + md(R.stockAt(db, state.end).date)) +
+    $("st-kpis").innerHTML = kpi("庫存金額", wan(value), "依標準成本，" + md(R.stockAt(db, state.end).date)) +
       kpi("整體週轉天數", days === null ? "—" : days + " 天", "期間 " + range()) +
       kpi("呆滯品項", slow.length + " 項", "壓了 " + F.money(slow.reduce(function (a, r) { return a + r.StockValue; }, 0)), slow.length ? "warn" : "good") +
       kpi("低於安全庫存", low.length + " 項", low.map(function (r) { return esc(r.ItemName); }).join("、") || "都夠", low.length ? "warn" : "good");
-    $("st-sub").textContent = range() + "，" + rows.length + " 項";
+    $("st-sub").textContent = range() + "，" + rows.length + " 項" + (R.daysBetween(state.start, state.end) < 85 ? "。期間短於一季時天數容易跳動，建議看「今年」" : "");
     Array.prototype.forEach.call(document.querySelectorAll("#st-filter button"), function (b) { b.classList.toggle("on", b.dataset.f === f); });
     var top = rows.slice(0, 10);
     hbars($("st-chart"), { labels: top.map(function (r) { return r.ItemName; }), values: top.map(function (r) { return Math.min(r.TurnoverDays === null ? 400 : r.TurnoverDays, 400); }),
@@ -337,7 +341,7 @@
     var len = R.daysBetween(state.start, state.end), prevEnd = R.addDays(state.start, -1), prevStart = R.addDays(prevEnd, -len);
     var prev = prevStart >= "2026-01-01" ? R.shipmentTotal(db, prevStart, prevEnd) : null;
     var cust = {}; list.forEach(function (s) { cust[s.CustomerName] = 1; });
-    $("sh-kpis").innerHTML = kpi("出貨金額（未稅）", F.money(t.Revenue), prev ? "前一段（" + md(prevStart) + "–" + md(prevEnd) + "）" + delta(t.Revenue, prev.Revenue) : range()) +
+    $("sh-kpis").innerHTML = kpi("出貨金額（未稅）", wan(t.Revenue), prev ? "前一段（" + md(prevStart) + "–" + md(prevEnd) + "）" + delta(t.Revenue, prev.Revenue) : range()) +
       kpi("出貨單", t.Shipments + " 張", Object.keys(cust).length + " 家客戶") + kpi("毛利率", F.pct(t.GpPct), "毛利 " + F.money(t.GrossProfit)) +
       kpi("平均每張", t.Shipments ? F.money(t.Revenue / t.Shipments) : "—", "");
     $("sh-sub").textContent = range();
