@@ -46,11 +46,11 @@
 
 | 總覽 | 用中文問資料 |
 |---|---|
-| ![總覽](screenshots/overview.png) | ![用中文問資料](screenshots/ask.png) |
+| ![總覽](screenshots/overview.jpg) | ![用中文問資料](screenshots/ask.jpg) |
 
 | 逾期應收 | 手機 |
 |---|---|
-| ![逾期應收](screenshots/ar-aging.png) | ![手機畫面](screenshots/mobile.png) |
+| ![逾期應收](screenshots/ar-aging.jpg) | ![手機畫面](screenshots/mobile.jpg) |
 
 ## 功能
 
